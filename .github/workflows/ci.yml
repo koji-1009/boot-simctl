@@ -101,8 +101,6 @@ jobs:
       - run: |
           xcrun simctl list devices | grep "$SIMULATOR_UDID" | grep Booted
           echo "booted $SIMULATOR_MODEL on $SIMULATOR_PLATFORM $SIMULATOR_OS"
-          xcrun simctl spawn "$SIMULATOR_UDID" launchctl print-disabled "user/$(id -u)" |
-            grep '"com.apple.mobileassetd" => disabled'
 
       - if: always()
         uses: ./shutdown

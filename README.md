@@ -142,7 +142,7 @@ If the runner has no runtime for the version you need, `xcodebuild -downloadPlat
 
 ### Asset downloads
 
-Within about a minute of its first boot, a new device downloads and unpacks Siri and speech assets — about a gigabyte as of December 2026 — alongside whatever the job runs next. The action therefore stops the device's `mobileassetd` during boot, so none of that happens.
+Within about a minute of its first boot, a new iPhone or iPad device downloads and unpacks Siri and speech assets — about a gigabyte as of December 2026 — alongside whatever the job runs next. The action therefore stops the device's `mobileassetd` during boot, so none of that happens. Apple TV and Apple Watch devices are left as they are.
 
 If your app depends on anything the device would download that way, such as on-device dictation or speech voices, those features stay unavailable for the life of the device. Turn the downloads back on with `allow-asset-downloads: true`:
 

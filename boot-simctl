@@ -465,6 +465,8 @@ EOF
 
   # The device's daemons run in its launchd's user domain for the host user.
   asset_label=user/$(id -u)/$ASSET_JOB
+  # launchctl disable fails on tvOS and watchOS devices; see AGENTS.md.
+  [ "$platform" = iOS ] || skip_assets=0
 
   ensure_dyld_cache "$runtime_id"
 
