@@ -7,7 +7,7 @@ GitHub Actions で iPhone / iPad / Apple TV / Apple Watch のシミュレータ�
 *The English version is at [README.md](../README.md).*
 
 ```yaml
-- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+- uses: koji-1009/boot-simctl@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
   with:
     device: iPhone
     os: '26.1'
@@ -15,7 +15,7 @@ GitHub Actions で iPhone / iPad / Apple TV / Apple Watch のシミュレータ�
 - run: flutter test integration_test/app_test.dart -d "$SIMULATOR_UDID"
 
 - if: always()
-  uses: koji-1009/boot-simctl/shutdown@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+  uses: koji-1009/boot-simctl/shutdown@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
 ```
 
 `actions/checkout` は不要です。action 自身がスクリプトを持っています。
@@ -130,7 +130,7 @@ boot-simctl: no OS version satisfies '26.1'
 使えるランタイムは選択中の Xcode によって変わるため、`xcode-version` が最初に処理され、ジョブの残りは `DEVELOPER_DIR` 経由でそれを引き継ぎます。`sudo` も `xcode-select` も使いません。
 
 ```yaml
-- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+- uses: koji-1009/boot-simctl@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
   with:
     xcode-version: '26.5'
     os: '26'
@@ -147,7 +147,7 @@ boot-simctl: no OS version satisfies '26.1'
 デバイスがこの方法でダウンロードするもの（オンデバイスの音声入力や読み上げの音声など）にアプリが依存している場合、そのデバイスではそうした機能が使えないままになります。`allow-asset-downloads: true` でダウンロードを有効に戻せます。
 
 ```yaml
-- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+- uses: koji-1009/boot-simctl@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
   with:
     allow-asset-downloads: true
 ```
