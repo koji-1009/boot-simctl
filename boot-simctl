@@ -312,10 +312,10 @@ assets_step() {
           _qphase=bootout
         elif [ "$2" = 1 ]; then
           log "warning: could not disable $ASSET_JOB; assets may still download"
-          _qphase=done
+          _qphase=finished
         fi
         ;;
-      bootout) _qphase=done ;;
+      bootout) _qphase=finished ;;
     esac
   fi
   # launchctl fails until the device's launchd is up, so disable is retried.
@@ -331,7 +331,7 @@ assets_step() {
 boot_and_wait() {
   _udid=$1
   _qpid=
-  _qphase=done
+  _qphase=finished
   [ "$skip_assets" = 0 ] || _qphase=disable
   xcrun simctl bootstatus "$_udid" -b >/dev/null 2>&1 &
   _pid=$!
@@ -342,7 +342,7 @@ boot_and_wait() {
       wait "$_pid" || { _rc=$?; stop_job "$_qpid"; return "$_rc"; }
       _booted=1
     fi
-    if [ "$_booted" = 0 ] || [ "$_qphase" != done ]; then
+    if [ "$_booted" = 0 ] || [ "$_qphase" != finished ]; then
       if expired "$_started"; then
         [ "$_booted" = 1 ] || stop_job "$_pid"
         stop_job "$_qpid"
@@ -350,7 +350,7 @@ boot_and_wait() {
       fi
       assets_step "$_udid" "$_booted"
     fi
-    if [ "$_booted" = 1 ] && [ "$_qphase" = done ]; then
+    if [ "$_booted" = 1 ] && [ "$_qphase" = finished ]; then
       return 0
     fi
     sleep 1
