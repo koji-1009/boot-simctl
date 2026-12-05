@@ -19,6 +19,10 @@ inputs:
     description: 'Xcode to select first, same syntax as os (sets DEVELOPER_DIR for the job)'
     required: false
     default: ''
+  allow-asset-downloads:
+    description: 'true to let the device download Siri and speech assets, which it otherwise is stopped from doing'
+    required: false
+    default: 'false'
 
 branding:
   icon: 'smartphone'
@@ -35,10 +39,16 @@ runs:
         INPUT_OS: ${{ inputs.os }}
         INPUT_MODEL: ${{ inputs.model }}
         INPUT_XCODE: ${{ inputs.xcode-version }}
+        INPUT_ALLOW_ASSETS: ${{ inputs.allow-asset-downloads }}
       run: |
         set -eu
         set -- boot --device "$INPUT_DEVICE"
         [ -z "$INPUT_XCODE" ] || set -- "$@" --xcode "$INPUT_XCODE"
         [ -z "$INPUT_OS" ]    || set -- "$@" --os "$INPUT_OS"
         [ -z "$INPUT_MODEL" ] || set -- "$@" --model "$INPUT_MODEL"
+        case $INPUT_ALLOW_ASSETS in
+          true)     set -- "$@" --allow-asset-downloads ;;
+          false|'') ;;
+          *) echo "allow-asset-downloads must be true or false, got: $INPUT_ALLOW_ASSETS" >&2; exit 1 ;;
+        esac
         "$GITHUB_ACTION_PATH/boot-simctl" "$@"

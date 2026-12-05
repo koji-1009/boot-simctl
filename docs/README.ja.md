@@ -51,6 +51,7 @@ action は薄いラッパーなので、各入力はスクリプトのオプシ�
 | `os` | `--os` | 指定なし | その系列の OS バージョンの要求（下記） |
 | `xcode-version` | `--xcode` | 選択中のもの | 先に選ぶ Xcode。構文は `os` と同じ。ジョブの残りにも効く `DEVELOPER_DIR` を設定する |
 | `model` | `--model` | なし | 機種名を直接指定する。`device` より優先 |
+| `allow-asset-downloads` | `--allow-asset-downloads` | `false` | `true` にすると、通常は止めている Siri や音声のアセットのダウンロードをデバイスに許す（下記） |
 
 スクリプトにはこのほかに `--dry-run` があり、絞り込んだリストを表示して終了します。
 
@@ -137,7 +138,19 @@ boot-simctl: no OS version satisfies '26.1'
 
 バージョンはパス名ではなく各バンドルの `version.plist` から読むので、ランナーが `/Applications/Xcode*.app` にどんな名前を付けていても影響を受けません。導入済みのものは `list xcodes` で確認できます。
 
-ランナーに目的のランタイムが入っていない場合は、`xcodebuild -downloadPlatform iOS -buildVersion 26.1` で追加できます。数 GB のダウンロードを伴います。
+ランナーに目的のランタイムが入っていない場合は、`xcodebuild -downloadPlatform iOS -buildVersion 26.1` で追加できます。数 GB のダウンロードを伴います。ダウンロード直後のランタイムには dyld shared cache がまだなく、それがないと起動が大幅に遅くなるため、action は起動前にキャッシュを作ります。初回は 1 分ほど余計にかかることがありますが、キャッシュがあれば何もしません。
+
+### アセットのダウンロード
+
+新しい iPhone / iPad のデバイスは、初回起動からおよそ 1 分のうちに Siri や音声のアセットをダウンロードして展開し、ジョブが次に実行する処理と重なります。量は 2026 年 12 月の時点で約 1GB です。そのため action は起動中にデバイスの `mobileassetd` を止め、これが起きないようにしています。Apple TV と Apple Watch のデバイスには何もしません。
+
+デバイスがこの方法でダウンロードするもの（オンデバイスの音声入力や読み上げの音声など）にアプリが依存している場合、そのデバイスではそうした機能が使えないままになります。`allow-asset-downloads: true` でダウンロードを有効に戻せます。
+
+```yaml
+- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+  with:
+    allow-asset-downloads: true
+```
 
 ## テスト
 
