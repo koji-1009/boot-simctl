@@ -65,6 +65,8 @@ Both are flat objects one level deep, which is why `awk` can split them without 
 
 **A CPU-quiet wait after boot does not work here.** On GitHub runners three of four jobs never met the threshold, the one that did still failed to launch an app, and each spent 161-237s. Do not reintroduce it without evidence that waiting changes an outcome.
 
+**`simctl boot --disabledJob=<job>` does not stop `com.apple.mobileassetd`**, in either the bare or the `user/<uid>/` form: the daemon still starts and downloads. `boot` therefore runs `launchctl disable` and `bootout` through `simctl spawn` while the device boots, unless `--allow-asset-downloads` is given.
+
 **`xcrun` execs `simctl` rather than forking it**, so `$!` is simctl's own pid and `kill -TERM` reaches it.
 
 ## Environment gotchas
@@ -87,7 +89,7 @@ Both are flat objects one level deep, which is why `awk` can split them without 
 
 The tests read simctl's *text* output while the script reads JSON, so one breaking cannot mask the other.
 
-**Known untested path:** the retry branch for `bootstatus` failing for a reason other than timeout. No reliable way to provoke it has been found.
+**Known untested paths:** the retry branch for `bootstatus` failing for a reason other than timeout, and the warning for `launchctl disable` still failing after boot has finished. No reliable way to provoke either has been found.
 
 ## Releasing
 

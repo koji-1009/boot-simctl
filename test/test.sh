@@ -74,6 +74,9 @@ expect "26.5 / Apple Watch SE 3 (44mm)"       --model "Apple Watch SE 3 (44mm)"
 expect "-"                                    --device tv --os 18
 expect "-"                                    --device vision
 
+echo "boot options that do not change the choice"
+expect "26.5 / iPhone 17 Pro"           --allow-asset-downloads
+
 echo "priority: iOS version set"
 expect "26.1.1 / iPhone 17 Pro"         --os 26.1
 expect "26.1.1 / iPhone 17 Pro"         --os 26.1.1
@@ -237,8 +240,20 @@ if [ "$RUN_SLOW" = 1 ]; then
   # cannot mask the other.
   sim_state() { xcrun simctl list devices 2>/dev/null | awk -v k="$1" 'index($0, k) { print $NF; exit }'; }
 
+  asset_disabled() {
+    xcrun simctl spawn "$1" launchctl print-disabled "user/$(id -u)" 2>/dev/null |
+      grep -c '"com.apple.mobileassetd" => disabled' || true
+  }
+
+  # The iPad boot below carries --allow-asset-downloads; this one is the default.
   if udid=$("$SCRIPT" boot --device iPhone 2>/dev/null); then
     eq "iPhone booted ($udid)" "$(sim_state "$udid")" "(Booted)"
+    eq "boot disables mobileassetd by default" "$(asset_disabled "$udid")" "1"
+    if xcrun simctl spawn "$udid" launchctl list com.apple.mobileassetd >/dev/null 2>&1; then
+      fail "boot left mobileassetd loaded"
+    else
+      ok "boot leaves mobileassetd unloaded"
+    fi
     "$SCRIPT" shutdown "$udid" >/dev/null 2>&1
     if xcrun simctl list devices 2>/dev/null | grep -q "$udid"; then
       fail "shutdown must delete the device"
@@ -251,8 +266,9 @@ if [ "$RUN_SLOW" = 1 ]; then
 
   # The newest iPhone models cannot run the oldest runtime, so this also proves
   # the candidate list excluded them.
-  if udid=$("$SCRIPT" boot --device iPad --os "$oldest" 2>/dev/null); then
+  if udid=$("$SCRIPT" boot --device iPad --os "$oldest" --allow-asset-downloads 2>/dev/null); then
     ok "iPad booted on iOS $oldest ($udid)"
+    eq "--allow-asset-downloads leaves mobileassetd enabled" "$(asset_disabled "$udid")" "0"
     "$SCRIPT" shutdown "$udid" >/dev/null 2>&1
   else
     fail "booting an iPad on iOS $oldest failed"

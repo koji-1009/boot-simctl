@@ -51,6 +51,7 @@ The action is a thin wrapper, so every input is one option of the script.
 | `os` | `--os` | any | OS version requirement for that family (see below) |
 | `xcode-version` | `--xcode` | current | Xcode to select first, same syntax. Sets `DEVELOPER_DIR` for the rest of the job |
 | `model` | `--model` | none | Exact model name, e.g. `iPhone 17 Pro`. Takes precedence over `device` |
+| `allow-asset-downloads` | `--allow-asset-downloads` | `false` | `true` lets the device download Siri and language assets, which it is otherwise stopped from doing (see below) |
 
 The script additionally takes `--dry-run`, which prints the narrowed list and exits.
 
@@ -137,7 +138,19 @@ Which runtimes are on offer depends on the selected Xcode, so `xcode-version` ru
 
 Versions are read from each bundle's `version.plist`, not from its path, so the naming a runner image uses for `/Applications/Xcode*.app` does not matter. `list xcodes` shows what is installed.
 
-If the runner has no runtime for the version you need, `xcodebuild -downloadPlatform iOS -buildVersion 26.1` fetches one. Expect a multi-gigabyte download.
+If the runner has no runtime for the version you need, `xcodebuild -downloadPlatform iOS -buildVersion 26.1` fetches one. Expect a multi-gigabyte download. A freshly downloaded runtime has no dyld shared cache yet, and booting without one is far slower, so the action builds it before booting; that can add a minute or so the first time, and nothing once it exists.
+
+### Asset downloads
+
+Within a minute or two of its first boot, a new device starts downloading Siri, dictation and language assets — over a gigabyte — and unpacking them takes more than one CPU core while your tests run. The action therefore stops the device's `mobileassetd` during boot, so none of that happens.
+
+If your app depends on anything the device would download that way, such as on-device dictation or language assets, those features stay unavailable for the life of the device. Turn the downloads back on with `allow-asset-downloads: true`:
+
+```yaml
+- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+  with:
+    allow-asset-downloads: true
+```
 
 ## Tests
 
