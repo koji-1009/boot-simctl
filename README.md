@@ -7,7 +7,7 @@ Boot an iPhone, iPad, Apple TV or Apple Watch simulator in GitHub Actions. A com
 *日本語版は [docs/README.ja.md](docs/README.ja.md) にあります。*
 
 ```yaml
-- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+- uses: koji-1009/boot-simctl@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
   with:
     device: iPhone
     os: '26.1'
@@ -15,7 +15,7 @@ Boot an iPhone, iPad, Apple TV or Apple Watch simulator in GitHub Actions. A com
 - run: flutter test integration_test/app_test.dart -d "$SIMULATOR_UDID"
 
 - if: always()
-  uses: koji-1009/boot-simctl/shutdown@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+  uses: koji-1009/boot-simctl/shutdown@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
 ```
 
 `actions/checkout` is not required — the action carries its own script.
@@ -130,7 +130,7 @@ The simulator is created fresh with `simctl create` on every run, so its state i
 Which runtimes are on offer depends on the selected Xcode, so `xcode-version` runs first and the rest of the job inherits it through `DEVELOPER_DIR`. No `sudo` and no `xcode-select` involved.
 
 ```yaml
-- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+- uses: koji-1009/boot-simctl@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
   with:
     xcode-version: '26.5'
     os: '26'
@@ -147,7 +147,7 @@ Within about a minute of its first boot, a new iPhone or iPad device downloads a
 If your app depends on anything the device would download that way, such as on-device dictation or speech voices, those features stay unavailable for the life of the device. Turn the downloads back on with `allow-asset-downloads: true`:
 
 ```yaml
-- uses: koji-1009/boot-simctl@ecc5161dd40a0854fde7591b5a11c9584fb684bf # v1.2.0
+- uses: koji-1009/boot-simctl@41cacc4778c2592792258dc143e980682b5108d8 # v1.3.0
   with:
     allow-asset-downloads: true
 ```
