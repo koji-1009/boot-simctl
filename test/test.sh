@@ -240,15 +240,22 @@ if [ "$RUN_SLOW" = 1 ]; then
   # cannot mask the other.
   sim_state() { xcrun simctl list devices 2>/dev/null | awk -v k="$1" 'index($0, k) { print $NF; exit }'; }
 
+  # Prints 1 or 0, or "spawn failed" so a broken spawn cannot pass as 0.
   asset_disabled() {
-    xcrun simctl spawn "$1" launchctl print-disabled "user/$(id -u)" 2>/dev/null |
-      grep -c '"com.apple.mobileassetd" => disabled' || true
+    _out=$(xcrun simctl spawn "$1" launchctl print-disabled "user/$(id -u)" 2>/dev/null) ||
+      { echo "spawn failed"; return 0; }
+    printf '%s\n' "$_out" | grep -c '"com.apple.mobileassetd" => disabled' || true
   }
 
   # The iPad boot below carries --allow-asset-downloads; this one is the default.
-  if udid=$("$SCRIPT" boot --device iPhone 2>/dev/null); then
+  if udid=$("$SCRIPT" boot --device iPhone 2>"$HERE/.boot.log"); then
     eq "iPhone booted ($udid)" "$(sim_state "$udid")" "(Booted)"
     eq "boot disables mobileassetd by default" "$(asset_disabled "$udid")" "1"
+    if grep -q warning "$HERE/.boot.log"; then
+      fail "boot warned: $(grep warning "$HERE/.boot.log" | tr '\n' ' ')"
+    else
+      ok "boot stops mobileassetd without a warning"
+    fi
     if xcrun simctl spawn "$udid" launchctl list com.apple.mobileassetd >/dev/null 2>&1; then
       fail "boot left mobileassetd loaded"
     else
@@ -295,7 +302,7 @@ if [ "$RUN_SLOW" = 1 ]; then
   else
     fail "simctl processes went from $before to $after"
   fi
-  rm -f "$HERE/.timeout.log"
+  rm -f "$HERE/.timeout.log" "$HERE/.boot.log"
 
   "$SCRIPT" shutdown "$NAME" >/dev/null 2>&1 || true
   if xcrun simctl list devices 2>/dev/null | grep -q "$NAME"; then

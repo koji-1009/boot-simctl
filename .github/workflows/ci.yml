@@ -101,6 +101,8 @@ jobs:
       - run: |
           xcrun simctl list devices | grep "$SIMULATOR_UDID" | grep Booted
           echo "booted $SIMULATOR_MODEL on $SIMULATOR_PLATFORM $SIMULATOR_OS"
+          xcrun simctl spawn "$SIMULATOR_UDID" launchctl print-disabled "user/$(id -u)" |
+            grep '"com.apple.mobileassetd" => disabled'
 
       - if: always()
         uses: ./shutdown
@@ -142,8 +144,9 @@ jobs:
           echo "DEVELOPER_DIR=$DEVELOPER_DIR"
           test -n "$DEVELOPER_DIR"
           xcodebuild -version
-          if xcrun simctl spawn "$SIMULATOR_UDID" launchctl print-disabled "user/$(id -u)" |
-            grep '"com.apple.mobileassetd" => disabled'; then exit 1; fi
+          # Captured first, so a failing spawn fails the step instead of passing.
+          disabled=$(xcrun simctl spawn "$SIMULATOR_UDID" launchctl print-disabled "user/$(id -u)")
+          if printf '%s\n' "$disabled" | grep '"com.apple.mobileassetd" => disabled'; then exit 1; fi
 
       - if: always()
         uses: ./shutdown

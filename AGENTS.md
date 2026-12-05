@@ -89,7 +89,7 @@ Both are flat objects one level deep, which is why `awk` can split them without 
 
 The tests read simctl's *text* output while the script reads JSON, so one breaking cannot mask the other.
 
-**Known untested paths:** the retry branch for `bootstatus` failing for a reason other than timeout, and the warning for `launchctl disable` still failing after boot has finished. No reliable way to provoke either has been found.
+**Known untested paths:** the retry branch for `bootstatus` failing for a reason other than timeout, and the warnings for stopping mobileassetd failing or overrunning the timeout after boot has finished. No reliable way to provoke either has been found.
 
 ## Releasing
 

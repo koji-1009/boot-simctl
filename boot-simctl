@@ -54,7 +54,7 @@ boot options:
                            it is stopped during boot, so the device does not
                            download and unpack Siri and speech assets right
                            after it boots
-  --dry-run               Print the matching candidates, the chosen one first,
+  --dry-run                Print the matching candidates, the chosen one first,
                            and exit without creating or booting anything
 
 How a device is chosen:
@@ -299,8 +299,9 @@ ensure_dyld_cache() {
 }
 
 # Advances the disable-then-bootout of mobileassetd on device $1 by one step, one
-# background simctl at a time; $2 is 1 once boot has finished, when a failed
-# disable stops being retried. The phase is in _qphase, the job in _qpid.
+# background simctl at a time; $2 is 1 once boot has finished. A failed disable is
+# retried until one started after boot fails. The phase is in _qphase, the job in
+# _qpid, and whether that job started after boot in _qafter.
 assets_step() {
   if [ -n "$_qpid" ]; then
     ! kill -0 "$_qpid" 2>/dev/null || return 0
@@ -310,15 +311,23 @@ assets_step() {
       disable)
         if [ "$_qrc" = 0 ]; then
           _qphase=bootout
-        elif [ "$2" = 1 ]; then
+        elif [ "$_qafter" = 1 ]; then
           log "warning: could not disable $ASSET_JOB; assets may still download"
           _qphase=finished
         fi
         ;;
-      bootout) _qphase=finished ;;
+      bootout)
+        # 3 is ESRCH: the job was not loaded, which is what bootout is for.
+        case $_qrc in
+          0|3) ;;
+          *) log "warning: could not boot out $ASSET_JOB; it may download until the device reboots" ;;
+        esac
+        _qphase=finished
+        ;;
     esac
   fi
   # launchctl fails until the device's launchd is up, so disable is retried.
+  _qafter=$2
   case $_qphase in
     disable) xcrun simctl spawn "$1" launchctl disable "$asset_label" >/dev/null 2>&1 & _qpid=$! ;;
     bootout) xcrun simctl spawn "$1" launchctl bootout "$asset_label" >/dev/null 2>&1 & _qpid=$! ;;
@@ -326,11 +335,12 @@ assets_step() {
 }
 
 # Runs `simctl bootstatus -b` under BOOT_TIMEOUT, since macOS has no timeout(1),
-# stopping mobileassetd alongside when skip_assets is 1. Returns 124 on timeout,
-# otherwise the exit status of bootstatus.
+# stopping mobileassetd alongside when skip_assets is 1. Returns 124 if boot times
+# out, otherwise the exit status of bootstatus; stopping mobileassetd only warns.
 boot_and_wait() {
   _udid=$1
   _qpid=
+  _qafter=0
   _qphase=finished
   [ "$skip_assets" = 0 ] || _qphase=disable
   xcrun simctl bootstatus "$_udid" -b >/dev/null 2>&1 &
@@ -344,8 +354,12 @@ boot_and_wait() {
     fi
     if [ "$_booted" = 0 ] || [ "$_qphase" != finished ]; then
       if expired "$_started"; then
-        [ "$_booted" = 1 ] || stop_job "$_pid"
         stop_job "$_qpid"
+        if [ "$_booted" = 1 ]; then
+          log "warning: stopping $ASSET_JOB timed out; assets may still download"
+          return 0
+        fi
+        stop_job "$_pid"
         return 124
       fi
       assets_step "$_udid" "$_booted"
