@@ -1,0 +1,45 @@
+name: asset probe
+
+# One-off comparison for PR #11; never merged.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: assets ${{ matrix.mode }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [stopped, allowed]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Boot
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          sysctl -n hw.ncpu
+          set -- boot
+          [ "$MODE" = allowed ] && set -- "$@" --allow-asset-downloads
+          start=$(date +%s)
+          udid=$(./boot-simctl "$@")
+          echo "boot_seconds=$(( $(date +%s) - start ))"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Watch assets and CPU for 5 minutes
+        run: |
+          dir="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/private/var/MobileAsset/AssetsV2"
+          for i in $(seq 1 10); do
+            sleep 30
+            kb=$(du -sk "$dir" 2>/dev/null | cut -f1)
+            cpu=$(ps -Ao pcpu=,comm= | awk '/SimulatorRuntime|CoreSimulator/ { s += $1 } END { printf "%.0f", s }')
+            echo "t=$((i * 30))s assets=${kb:-0}KB sim_cpu=${cpu}%"
+          done
+          ps -Ao pcpu=,comm= -r | head -8
+          ls "$dir" 2>/dev/null || true
+
+      - if: always()
+        uses: ./shutdown
