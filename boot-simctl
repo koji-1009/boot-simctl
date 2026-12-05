@@ -52,8 +52,8 @@ boot options:
   --model <name>           Exact device model, e.g. "iPhone 17 Pro"
   --allow-asset-downloads  Leave the device's mobileassetd running. By default
                            it is stopped during boot, so the device does not
-                           download Siri and language assets (over a gigabyte)
-                           while your tests run
+                           download and unpack Siri and speech assets right
+                           after it boots
   --dry-run               Print the matching candidates, the chosen one first,
                            and exit without creating or booting anything
 

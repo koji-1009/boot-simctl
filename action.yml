@@ -20,7 +20,7 @@ inputs:
     required: false
     default: ''
   allow-asset-downloads:
-    description: 'true to let the device download Siri and language assets (over a gigabyte), which it otherwise is stopped from doing'
+    description: 'true to let the device download Siri and speech assets, which it otherwise is stopped from doing'
     required: false
     default: 'false'
 
